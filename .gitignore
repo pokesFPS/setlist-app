@@ -1,0 +1,8 @@
+node_modules
+dist
+.vercel
+.env*
+.shots
+*.mp3
+*.m4a
+*.audio

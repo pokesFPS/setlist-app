@@ -1,0 +1,11 @@
+// The real site and the real links, once. Not part of tools/check.sh. Backups are kept from the server, as this is not the owner's app.
+const real = window.fetch; window.fetch = (u, o) => String(u).includes('/api/backup') ? Promise.reject(new Error('not from a check')) : real(u, o);
+await until(() => $('.gate'), 'door'); $('.gate input').value = '__KEY__'; press('Open'); await until(() => !$('.gate'), 'inside');
+const took = async (link, what) => { const a = performance.now(), n = [...S.state.sounds.values()].filter(s => s.state === 'ready').length; await S.take([link]); await until(() => [...S.state.sounds.values()].filter(s => s.state === 'ready').length > n || [...S.state.sounds.values()].some(s => s.link === link && s.state === 'failed'), what, 35000); said.push(`  ${what}: ${((performance.now() - a) / 1000).toFixed(1)} s`); };
+await took('https://www.tiktok.com/music/original-sound-7710620979734645536', 'a TikTok sound, paste to playable'); await took('https://soundcloud.com/forss/flickermood', 'a SoundCloud song, paste to playable'); await took('https://www.tiktok.com/music/Edit-Phonk-Slowed-7192634636336367618', 'the blocked one');
+await looked(2); for (const s of S.state.sounds.values()) said.push(`  ${s.id} "${s.title}" ${s.artist}, ${s.seconds} s, ${s.state} ${s.problem?.text ?? ''} ${s.type ?? ''} ${s.size ?? ''}, evened ${s.levelled}, drop ${s.drop}, name? ${s.suggested}, colour ${s.tint}`);
+const p = S.state.current(), song = S.state.sounds.get('sc:293'); P.play(p, song.id); await until(() => t() > 0.5, 'plays'); P.seek(150); await until(() => t() > 150.3, 'seeks'); said.push(`  the song: length ${P.audio.duration.toFixed(1)}, seeks`); P.seek(P.audio.duration - 1); await until(() => title() !== 'Flickermood' && t() > 0.3, 'the next by itself'); ok(title() === 'original sound', 'then the next by itself'); P.seek(30); S.playing.show(true); await z(900); return said.join('\n');
+//- snap live-playing
+S.playing.show(false); await z(400); return 'pictures';
+//- snap live-list
+const l = await S.api.list('https://soundcloud.com/moxtec/sets/phonk'), n = {}; for (const t of l.tracks) n[t.state] = (n[t.state] ?? 0) + 1; return `  phonk: ${l.tracks.length} songs ${JSON.stringify(n)}`;
