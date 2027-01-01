@@ -34,3 +34,6 @@ There is no public site to sign up for. Each copy belongs to one person, who inv
 - `src/` is the app, `server/` and `api/` the functions, `test/` the unit tests, `tools/checks/` the checks in WebKit.
 - `npm run check` checks the types, `npm test` runs the unit tests, and `tools/check.sh [name…]` runs the app in WebKit (needs a Mac with Xcode and ffmpeg).
 - Why things are as they are: [Decisions](Docs/DECISIONS.md). What changed: [Changes](CHANGELOG.md).
+
+## License
+[MIT](LICENSE), for the code of Setlist. It does not cover the music, the recorded answers of TikTok and SoundCloud in `test/recorded/`, or the packages it installs, which have licenses of their own.
