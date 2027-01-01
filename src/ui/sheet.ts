@@ -9,32 +9,38 @@ const under = () => [...document.body.children].filter((e): e is HTMLElement => 
 function reach() { const top = stack.at(-1)?.root; for (const e of under()) e.inert = !!top && e !== top; }
 
 export interface Sheet { body: HTMLElement; close: () => void; title: HTMLElement }
-export function sheet(title: string, o: { full?: boolean; closed?: () => void; fixed?: boolean } = {}): Sheet {
+/** `high` is for a sheet with a field: at the top, and there at once. iOS pushes the whole page up to a field that is below the screen or under the keyboard when it gets the focus. */
+export function sheet(title: string, o: { full?: boolean; high?: boolean; closed?: () => void; fixed?: boolean } = {}): Sheet {
   const before = document.activeElement as HTMLElement | null, body = h('div', { class: 'body' }), name = h('h2', { tabindex: '-1' }, title);
   const head = h('header', { class: 'grip' }, h('i', { class: 'handle' }), name, h('button', { class: 'round', 'aria-label': 'Close', onclick: () => close() }, icon('close', 20)));
-  const card = h('div', { class: `card${o.full ? ' full' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, head, body), shade = h('div', { class: 'shade', onclick: () => close() }), root = h('div', { class: 'sheet' }, shade, card);
+  const card = h('div', { class: `card${o.full ? ' full' : ''}${o.high ? ' high' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, head, body), shade = h('div', { class: 'shade', onclick: () => close() }), root = h('div', { class: 'sheet' }, shade, card);
   let gone = false;
-  const glide = new Glide(0, v => { card.style.transform = `translate3d(0,${(1 - v) * 102}%,0)`; shade.style.opacity = String(Math.min(1, v)); });
+  const glide = new Glide(0, v => { card.style.transform = `translate3d(0,${(1 - v) * 102}%,0)`; shade.style.opacity = String(Math.min(1, v)); if (o.high) card.style.opacity = shade.style.opacity; });
   const close = () => {
     if (gone) return; gone = true;
     stack.splice(stack.indexOf(me), 1); reach(); o.closed?.();
+    const held = document.activeElement; if (held instanceof HTMLElement && root.contains(held)) held.blur();
     glide.go(0, 0, () => root.remove()); if (before?.isConnected) before.focus({ preventScroll: true });
   };
   const me: Open = { root, close };
   draggable(head, glide, { height: () => card.offsetHeight, done: open => { if (!open) close(); }, ignore: 'button' });
-  glide.set(0); document.body.append(root); stack.push(me); reach();
-  requestAnimationFrame(() => glide.go(1)); name.focus({ preventScroll: true });
+  glide.set(o.high ? 1 : 0); document.body.append(root); stack.push(me); reach();
+  if (!o.high) requestAnimationFrame(() => glide.go(1)); name.focus({ preventScroll: true });
   return { body, close, title: name };
 }
 addEventListener('keydown', e => { if (e.key === 'Escape') stack.at(-1)?.close(); });
 export const sheets = () => stack.length;
+
+/** The page never scrolls as a whole, so nobody could bring it back if iOS leaves it pushed up once the keyboard has gone. */
+const back = () => { if (!document.activeElement?.matches('input, select') && (scrollY || visualViewport?.offsetTop)) scrollTo(0, 0); };
+addEventListener('focusout', () => setTimeout(back)); visualViewport?.addEventListener('resize', back);
 
 /** A name, or a link. */
 export function ask(title: string, o: { value?: string; label: string; button: string; hint?: string; type?: 'url' }): Promise<string | null> {
   return new Promise(ok => {
     let out: string | null = null;
     const input = h('input', { 'aria-label': o.label, placeholder: o.label, value: o.value ?? '', enterkeyhint: 'done', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', ...(o.type && { inputmode: 'url', autocapitalize: 'none' }) });
-    const s = sheet(title, { closed: () => ok(out) });
+    const s = sheet(title, { high: true, closed: () => ok(out) });
     s.body.append(h('form', { onsubmit: (e: Event) => { e.preventDefault(); out = input.value.trim() || null; input.blur(); s.close(); } }, o.hint && h('p', {}, o.hint), input, h('button', { class: 'main', type: 'submit' }, o.button)));
     input.focus({ preventScroll: true }); input.select();
   });

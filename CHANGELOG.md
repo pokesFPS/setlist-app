@@ -1,5 +1,8 @@
 # Changes
 
+## 1.1.2 — 2027-01-01
+- "Invite a friend", and everything else that asks for a name or a link, opens at the top of the screen, above the keyboard. The iPhone pushed the whole page up before, and it could not be brought back.
+
 ## 1.1.1 — 2026-12-31
 - Lists of more than about four sounds are backed up again, and the links of the Shortcut are cleared once they have arrived. Both had failed since the first version as soon as the file was over 1 KB.
 - Settings say so when the last backup did not work.

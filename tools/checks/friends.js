@@ -2,7 +2,13 @@
 await enter(); ok(S.api.me().owner, 'the owner is known'); await S.take([sound(7), sound(8)]); await ready(2); await S.keep.save();
 ok((await S.api.backup()).data.sounds.length === 2, 'the owner has a backup');
 press('Settings'); await z(450); press('Friends'); await until(() => /Nobody yet/.test(document.body.textContent), 'nobody yet'); await z(300);
-press('Invite a friend'); await z(400); $('.sheet input').value = 'Sam'; press('Make an invite'); await until(() => $$('.sheet code').length, 'an invite'); await z(450);
+press('Invite a friend'); above('asked for a name'); await z(400); above('and still'); access('asking'); return said.join('\n');
+//- snap ask-402
+//- size 375 667
+area(); await z(200); above('on a small iPhone'); access('asking there'); return said.join('\n');
+//- snap ask-375-low
+//- size 402 874
+area(); $('.sheet input').value = 'Sam'; press('Make an invite'); await until(() => $$('.sheet code').length, 'an invite'); await z(450);
 const code = $('.sheet code').textContent; ok(/^[a-z2-9]{4}(-[a-z2-9]{4}){3}$/.test(code), 'a passcode of their own'); access('a friend'); return said.join('\n');
 //- snap friend-402
 press('Close'); await z(350); await S.api.invite('Alex'); const f = await S.api.invite('Jordan'); await S.api.alter(f.id, { off: true });
