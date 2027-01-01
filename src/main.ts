@@ -8,7 +8,7 @@ import * as player from './player';
 import * as state from './state';
 import { h, icon } from './ui/dom';
 import { List } from './ui/list';
-import { installed, invited, shouldInstall, welcome } from './ui/people';
+import { handed, handedOn, installed, invited, shouldInstall, welcome } from './ui/people';
 import { Playing } from './ui/playing';
 import { ask, sheets, toast } from './ui/sheet';
 import { backSheet, importSheet, named_, playlistSheet, playlistsSheet, settingsSheet, soundSheet, trimSheet } from './ui/sheets';
@@ -18,13 +18,14 @@ const name = h('span'), count = h('p', { class: 'count' }), busy = h('p', { clas
 const heavy = h('button', { class: 'heavy-button', onclick: () => player.heavySet(state.current()) }, icon('barbell', 28), h('span', { class: 'two' }, h('b', {}, 'Heavy set'), heavyName));
 const paste = h('button', { class: 'main paste', onclick: () => void pasted() }, icon('paste', 22), 'Paste link'), shuffle = h('button', { class: 'square', 'aria-label': 'Shuffle', onclick: () => player.setShuffle(state.current(), !state.current().shuffle) }, icon('shuffle')), start = h('button', { class: 'square', 'aria-label': 'Play the playlist', onclick: () => player.play(state.current()) }, icon('play', 24));
 const hello = h('h2'), empty = h('div', { class: 'empty' }, icon('barbell', 54), hello, h('p', {}, 'In TikTok or SoundCloud, tap Share and copy the link. Then tap Paste link.'));
+const giftName = h('b'), giftHint = h('small'), gift = h('button', { class: 'gift', hidden: true, onclick: () => { const g = fetcher.gifts[0]; if (g) void importSheet(`#playlist=${g.share}`, state.open, undefined, g); } }, icon('share', 24), h('span', { class: 'two' }, giftName, giftHint), icon('right', 20));
 const app = h('main', { class: 'app' });
 const list = new List({
   play: id => { const s = state.sounds.get(id); if (s?.state === 'ready') { if (player.now()?.id === id && player.list()?.id === state.open) { if (player.silent()) player.resume(); else playing.show(true); } else player.play(state.current(), id); } else soundSheet(id, state.current()); },
   more: id => soundSheet(id, state.current()), again: id => { const s = state.sounds.get(id); if (s) void fetcher.again(s); }, name: (id, n) => void named_(id, n),
 }, app);
 app.append(h('header', { class: 'top' }, h('button', { class: 'title', 'aria-label': 'Choose a playlist', onclick: playlistsSheet }, h('h1', {}, name), icon('down', 22)), h('span', { class: 'tools' }, h('button', { class: 'round', 'aria-label': 'Options for this playlist', onclick: () => playlistSheet(state.current()) }, icon('more')), h('button', { class: 'round', 'aria-label': 'Settings', onclick: () => void settingsSheet() }, icon('gear')))),
-  count, h('div', { class: 'acts' }, paste, shuffle, start), heavy, busy, list.el, empty);
+  count, h('div', { class: 'acts' }, paste, shuffle, start), gift, heavy, busy, list.el, empty);
 
 const playing = new Playing({
   more: () => { const s = player.now(), p = player.list(); if (s && p) soundSheet(s.id, p); },
@@ -41,6 +42,7 @@ function head() {
   empty.hidden = all.length > 0; heavy.hidden = !h1 || h1.state !== 'ready'; if (h1) heavyName.textContent = h1.title;
   start.hidden = shuffle.hidden = !all.some(s => s.state === 'ready'); shuffle.setAttribute('aria-pressed', String(p.shuffle)); shuffle.classList.toggle('on', p.shuffle);
   hello.textContent = api.me().name ? `Welcome, ${api.me().name}` : 'Nothing here yet';
+  const g = fetcher.gifts[0]; gift.hidden = !g; if (g) { giftName.textContent = g.name; giftHint.textContent = `Shared with you, ${many(g.count, 'sound')}`; }
   const full = api.access.full && waits > 0;
   busy.hidden = waits < 3 && !api.access.off && !full; busy.textContent = api.access.off ? 'Adding has been turned off for your passcode. What is on this iPhone still plays.' : full ? 'This month’s allowance for new sounds is used up. What waits comes in by itself when there is room again. The rest still plays.' : `${waits} still to come. Keep Setlist open.`;
 }
@@ -77,13 +79,15 @@ fetcher.told.already = s => {
   else toast(`“${s.title}” is already in ${where[0]?.name ?? 'Setlist'}.`, { button: `Add to ${p.name}`, press: () => void state.add([s], p).then(() => { reveal(s.id); }) });
 };
 fetcher.told.playlist = (link, into) => void importSheet(link, into);
+fetcher.told.gifts = () => draw();
 fetcher.told.arrived = () => { player.changed(); player.warm(state.current()); };
 
 // --- The door ---
 function gate(code = invited()) {
   if (document.querySelector('.gate')) return;
   app.inert = true; playing.show(false); playing.mini.inert = true;
-  if (shouldInstall()) document.body.append(welcome(code, () => door(code))); else door(code);
+  const link = handed();
+  if (shouldInstall()) document.body.append(link ? handedOn(link, () => door(code)) : welcome(code, () => door(code))); else door(code);
 }
 function door(code: string) {
   const say = h('p', { role: 'alert' }), input = h('input', { 'aria-label': 'Passcode', placeholder: 'xxxx-xxxx-xxxx-xxxx', value: code, autocapitalize: 'none', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'go' }), go = h('button', { class: 'main', type: 'submit' }, 'Open');
@@ -92,8 +96,8 @@ function door(code: string) {
     go.disabled = true; say.textContent = ''; api.setPasscode(input.value);
     try {
       await api.check(); form.remove(); app.inert = playing.open; playing.mini.inert = false;
-      if (location.hash) history.replaceState(null, '', '/');
-      draw(); await inside(); void keep.entered();
+      const link = handed(); if (location.hash) history.replaceState(null, '', '/');
+      draw(); await inside(); void keep.entered(); if (link) void importSheet(link, state.open);
     } catch (x) { api.setPasscode(''); say.textContent = x instanceof Refused ? x.code === 'key' ? 'That is not a passcode. Copy it once more from your invite.' : x.message : 'That did not work.'; go.disabled = false; }
   };
   const form = h('form', { class: 'gate', onsubmit: (e: Event) => { e.preventDefault(); void open(); } }, h('img', { src: '/icon-180.png', alt: '', width: 84, height: 84 }), h('h1', {}, 'Setlist'), h('p', {}, 'Enter your passcode once.'), input, go,
@@ -104,6 +108,14 @@ async function inside() {
   if (!state.sounds.size) await keep.seek().catch(() => {});
   fetcher.wake(); void fetcher.collect(state.current);
 }
+/** The app was opened with the link of a playlist. */
+function handOver() {
+  const link = handed(); if (!link || !api.passcode() || document.querySelector('.gate')) return;
+  const show = () => { app.inert = playing.mini.inert = playing.open; history.replaceState(null, '', '/'); void importSheet(link, state.open); };
+  if (!shouldInstall()) { show(); return; }
+  app.inert = playing.mini.inert = true; document.body.append(handedOn(link, show));
+}
+addEventListener('hashchange', handOver);
 api.onLocked.then = () => { api.setPasscode(''); gate(); };
 api.access.changed = () => { if (!api.access.off && !api.access.full) fetcher.wake(); draw(); };
 keep.found.then = b => { void backSheet(b); };
@@ -115,7 +127,7 @@ async function begin() {
   await player.restore(); player.warm(state.current()); playing.update();
   await keep.begin();
   // Who this is, for apps from before there were friends, and whether that is still so.
-  if (api.passcode()) { void inside(); void api.check().then(() => draw(), () => {}); } else gate();
+  if (api.passcode()) { void inside(); handOver(); void api.check().then(() => draw(), () => {}); } else gate();
   fetcher.catchUp(); void navigator.storage?.persist?.().catch(() => {});
   if (import.meta.env.PROD) void updates();
 }
@@ -140,5 +152,5 @@ addEventListener('online', () => { draw(); void fetcher.collect(state.current); 
 document.addEventListener('gesturestart', e => e.preventDefault());
 
 /** For checking in WebKit, and for the report. */
-(window as any).setlist = { state, player, fetcher, keep, api, take, trimSheet, playing, gate, welcome, offer: () => { fresh = true; offer(); } };
+(window as any).setlist = { state, player, fetcher, keep, api, take, trimSheet, playing, gate, welcome, handedOn, offer: () => { fresh = true; offer(); } };
 begin().catch(e => { note(`did not open: ${e?.name} ${e?.message}`); document.body.append(h('p', { class: 'fatal', role: 'alert' }, 'Setlist could not read its storage. Close it and open it again.')); });

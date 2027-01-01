@@ -5,7 +5,8 @@ npx vite build --logLevel error || exit 1
 [[ .shots/webkit -nt tools/webkit.swift ]] || swiftc -O -o .shots/webkit tools/webkit.swift || exit 1
 names=($@); (( $#names )) || names=(${(f)"$(ls tools/checks | grep -v -e helpers -e live | sed 's/\.js$//')"})
 one() {
-  local port=$1 n=$2; PORT=$port node tools/serve.mjs > .shots/$n.server 2>&1 & local s=$!
+  # Emptied here and not by the server's own start, which comes a moment later: until then, "ready" from the last time would be read.
+  local port=$1 n=$2; : > .shots/$n.server; PORT=$port node tools/serve.mjs > .shots/$n.server 2>&1 & local s=$!
   for i in {1..200}; do grep -q ready .shots/$n.server && break; sleep 0.1; done
   .shots/webkit http://localhost:$port/ tools/checks/$n.js .shots > .shots/$n.log 2>&1; kill $s; echo "== $n"; cat .shots/$n.log; grep -v -e '^http' -e '^ready' .shots/$n.server
 }

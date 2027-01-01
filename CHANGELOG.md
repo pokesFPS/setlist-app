@@ -1,5 +1,12 @@
 # Changes
 
+## 1.2.0 — 2027-01-01
+- Playlists can be shared: **•••** next to the name of the playlist, then "Share playlist". It hands on the names, starts, ends, repeats, the heavy set and the options of the playlist. Never audio: the other phone fetches the sounds itself.
+- The owner sends one straight to a friend. It waits at the top of their list until they take it or say "No thanks".
+- Anybody can make a link, which works for 30 days and only with a passcode. It is pasted with "Paste link", like any other.
+- What arrives is a copy, as a new playlist or in one that is there. Settings of sounds that are on the phone already stay as they are.
+- A sheet that is closed in the same moment it opens no longer comes back.
+
 ## 1.1.2 — 2027-01-01
 - "Invite a friend", and everything else that asks for a name or a link, opens at the top of the screen, above the keyboard. The iPhone pushed the whole page up before, and it could not be brought back.
 

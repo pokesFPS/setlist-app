@@ -1,14 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { Unwelcome, answer, enter, guarded, textIn } from '../server/http.js';
+import { MOST, type Waiting } from '../server/inbox.js';
 import { SOUNDCLOUD, TIKTOK_PAGES, allowed, linkIn } from '../server/net.js';
 import { mine, type Who } from '../server/people.js';
 import { change, read } from '../server/store.js';
 
-interface Waiting { id: string; link: string; at: number }
-const MOST = 100;
-
-/** What waits. */
-export const GET = (request: Request) => guarded(request, 'other', async (_, w) => answer(200, { links: (await read<Waiting[]>(mine(w, 'inbox')))?.value ?? [] }));
+/** What waits. Playlists are apart, as an app from before there were any would take them for broken links. */
+export const GET = (request: Request) => guarded(request, 'other', async (_, w) => {
+  const list = (await read<Waiting[]>(mine(w, 'inbox')))?.value ?? [];
+  return answer(200, { links: list.filter(x => x.link), shares: list.filter(x => x.share) });
+});
 
 /** From the Shortcut, which has the passcode in its form and shows the answer as it is. */
 export async function POST(request: Request): Promise<Response> {

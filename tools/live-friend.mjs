@@ -24,6 +24,10 @@ if (made.person) {
     ok(saved.join() === '200,200,200' && (await json(await ask('backup', 'GET', code))).backup.data.sounds.length === 102, `a large backup, saved three times: ${saved}`);
     for (let i = 0; i < 12; i++) await fetch(`${site}/api/inbox`, { method: 'POST', body: JSON.stringify({ key: code, link: `https://soundcloud.com/made/up-${i}` }) });
     const waiting = (await json(await ask('inbox', 'GET', code))).links.map(l => l.id), cleared = (await ask('inbox', 'DELETE', code, { ids: waiting })).status; ok(waiting.length === 13 && cleared === 200 && !(await json(await ask('inbox', 'GET', code))).links.length, `a full inbox of ${waiting.length} links is emptied`);
+    // A playlist from the friend as a link. It goes with the friend.
+    const playlist = { name: 'Made up', times: 2, atDrop: false, sounds: big(100).data.sounds.map(s => ({ ...s, start: 5 })) }, given = await json(await ask('share', 'POST', code, { playlist }));
+    const opened = await json(await ask('list', 'POST', code, { link: `${site}/#playlist=${given.id}` })); ok(given.status === 200 && opened.tracks?.length === 100 && opened.tracks[0].start === 5 && opened.shared.by === who.name, 'a playlist shared by link opens, with its starts');
+    ok((await ask('list', 'POST', 'nope', { link: `${site}/#playlist=${given.id}` })).status === 401, 'not without a passcode'); ok((await ask('share', 'POST', code, { playlist, to: id })).status === 403, 'a friend cannot send to others');
     await ask('people', 'PATCH', OWNER, { id, off: true }); const t = Date.now(); let status = 0;
     while ((status = (await ask('me', 'GET', code)).status) !== 403 && Date.now() - t < 75000) await wait(5000);
     ok(status === 403, `turned off within ${Math.round((Date.now() - t) / 1000)} s`);

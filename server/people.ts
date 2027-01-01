@@ -2,13 +2,14 @@
 // is refused without reading anything, and the list of friends only says who is still welcome.
 import { createHash, createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { over } from './limit.js';
+import { withdraw } from './share.js';
 import { change, drop, read } from './store.js';
 
 export interface Who { id: string; name: string; owner: boolean }
 export interface Person { id: string; name: string; at: number; off?: boolean }
 interface People { list: Person[]; /** Never given out again, as the old passcode would work once more. */ gone: string[] }
 
-/** With three backups a day each, and twelve of the owner, about 1,500 of the 2,000 free writes of a month at the very most. */
+/** With three backups a day each, and twelve of the owner, about 1,500 of the 2,000 free writes of a month at the very most. Shared playlists add at most a few hundred. */
 export const MOST = 12;
 const FRESH = 60_000, LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789', NONE: People = { list: [], gone: [] };
 
@@ -45,7 +46,7 @@ export async function who(key: string): Promise<Who | 'off' | null> {
 
 /** Everybody's own files. The owner's have the names they had before there were friends. */
 export const mine = (w: Who, file: 'inbox' | 'backup' | 'backup-before') => w.id ? `${file}-${w.id}` : file;
-export const erase = (w: Who) => drop([mine(w, 'inbox'), mine(w, 'backup'), mine(w, 'backup-before')]);
+export const erase = async (w: Who) => { await withdraw(w.id); await drop([mine(w, 'inbox'), mine(w, 'backup'), mine(w, 'backup-before')]); };
 
 const clean = (name: unknown) => typeof name === 'string' ? [...name.replace(/\s+/g, ' ').trim()].slice(0, 30).join('') : '';
 const shown = (p: Person) => ({ ...p, code: codeOf(p.id) });

@@ -25,7 +25,7 @@ export function sheet(title: string, o: { full?: boolean; high?: boolean; closed
   const me: Open = { root, close };
   draggable(head, glide, { height: () => card.offsetHeight, done: open => { if (!open) close(); }, ignore: 'button' });
   glide.set(o.high ? 1 : 0); document.body.append(root); stack.push(me); reach();
-  if (!o.high) requestAnimationFrame(() => glide.go(1)); name.focus({ preventScroll: true });
+  if (!o.high) requestAnimationFrame(() => { if (!gone) glide.go(1); }); name.focus({ preventScroll: true });
   return { body, close, title: name };
 }
 addEventListener('keydown', e => { if (e.key === 'Escape') stack.at(-1)?.close(); });

@@ -1,7 +1,7 @@
 // Every sheet: playlists, options, the trim, a SoundCloud playlist, settings, the Shortcut, and what was here before.
 import * as api from '../api';
-import { Refused, type Backup, type Listing } from '../api';
-import { LEAD, SHORT, beforeDrop, clock, long, many, partOf, size, sizeOf, source, timesOf, type Playlist, type Sound, type Times } from '../data';
+import { Refused, type Backup, type Gift, type Listing } from '../api';
+import { LEAD, SHORT, beforeDrop, clock, handOn, long, many, partOf, size, sizeOf, source, timesOf, type Playlist, type Sound, type Times } from '../data';
 import * as fetcher from '../fetcher';
 import * as keep from '../keep';
 import { log, note } from '../log';
@@ -10,6 +10,7 @@ import * as state from '../state';
 import { copy, h, icon, tint, type Icon } from './dom';
 import { ask, choice, sheet, toast, toggle } from './sheet';
 import { aboutSheet, friendsSheet } from './people';
+import { shareSheet } from './share';
 import { Wave } from './wave';
 
 const TIMES: [Times, string][] = [[1, 'Once'], [2, '2×'], [3, '3×'], [0, 'Until I skip']];
@@ -35,6 +36,7 @@ export function playlistSheet(p: Playlist) {
     h('h3', {}, 'Play each sound'), choice('Play each sound', TIMES, p.times, t => { p.times = t; changed(); }), h('p', {}, `For sounds under ${SHORT} seconds. Longer songs play once, unless you choose otherwise for a song.`),
     toggle('Start before the drop', 'Skips the long beginning of every sound that has a drop', p.atDrop, on => { p.atDrop = on; lead.hidden = !on; changed(); }), lead,
     toggle('Shuffle', 'Nothing repeats until all have played', p.shuffle, on => player.setShuffle(p, on)));
+  if (handOn(p, state.soundsOf(p)).sounds.length) s.body.append(line('share', 'Share playlist', 'Gives a friend a copy', () => { s.close(); shareSheet(p); }));
   if (p.from) s.body.append(line('again', 'Look for new songs', 'Adds what is new in the SoundCloud playlist. Removes nothing.', () => { s.close(); void importSheet(p.from!.link, p.id, p); }));
   s.body.append(line('trash', 'Delete playlist', '', () => { s.close(); const r = state.removePlaylist(p); player.changed(); toast(`Deleted “${p.name}”`, { button: 'Undo', press: () => { r.undo(); }, over: r.over }); }, 'danger'));
 }
@@ -127,22 +129,29 @@ export function trimSheet(id: string, p: Playlist) {
   requestAnimationFrame(show); setTimeout(show, 350); watch();
 }
 
-// --- A SoundCloud playlist ---
+// --- A SoundCloud playlist, or one from a friend ---
 const REASON = { protected: 'Only plays in SoundCloud', preview: 'Only a preview without Go+', blocked: 'Blocked in Canada', ok: '' };
 /** With `only`, just what is new since the last time. */
-export async function importSheet(link: string, into: string, only?: Playlist) {
-  const box = sheet(only ? 'New songs' : 'SoundCloud playlist', { full: true }), wait = h('p', { class: 'wait' }, 'Asking SoundCloud for the songs…'); box.body.append(wait);
-  let x: Listing; try { x = await api.list(link); } catch (e) { wait.textContent = e instanceof Refused ? fetcher.say(e.code, e.message) + '.' : 'That did not work.'; box.body.append(h('button', { class: 'plain', onclick: () => { box.close(); void importSheet(link, into, only); } }, 'Try again')); return; }
+export async function importSheet(link: string, into: string, only?: Playlist, gift?: Gift) {
+  const theirs = link.includes('#playlist='), box = sheet(only ? 'New songs' : theirs ? gift?.name ?? 'Shared playlist' : 'SoundCloud playlist', { full: true }), wait = h('p', { class: 'wait' }, theirs ? 'Getting the list…' : 'Asking SoundCloud for the songs…'); box.body.append(wait);
+  let x: Listing; try { x = await api.list(link); } catch (e) {
+    wait.textContent = e instanceof Refused ? fetcher.say(e.code, e.message).replace(/\.$/, '') + '.' : 'That did not work.';
+    if (e instanceof Refused && e.code === 'over') { if (gift) fetcher.settled(gift); return; }
+    box.body.append(h('button', { class: 'plain', onclick: () => { box.close(); void importSheet(link, into, only, gift); } }, 'Try again')); return;
+  }
   if (!box.body.isConnected) return;
   const known = new Set(only?.from?.known), list = only ? x.tracks.filter(t => !known.has(t.id)) : x.tracks, can = list.filter(t => t.state === 'ok'), picked = new Set(can.map(t => t.id)), { left } = await free();
   if (!list.length) { wait.textContent = `Nothing new. SoundCloud lists ${many(x.tracks.length, 'song')}, and you have seen them all.`; return; }
   const sum = h('p', { class: 'sum' }), all = h('button', { class: 'plain' }), add = h('button', { class: 'main' });
   const rows = list.map(t => {
     const ok = t.state === 'ok', have = state.sounds.get(t.id)?.state === 'ready';
-    const b = h('button', { class: 'line pick', role: 'checkbox', 'aria-checked': String(ok), disabled: !ok, onclick: () => { if (picked.has(t.id)) picked.delete(t.id); else picked.add(t.id); show(); } }, h('i', { class: 'box' }, icon('check', 16)), h('span', { class: 'two' }, h('b', {}, t.title), h('small', {}, ok ? have ? 'Already on this iPhone' : t.artist : REASON[t.state])), h('span', { class: 'length' }, clock(t.seconds)));
+    const b = h('button', { class: 'line pick', role: 'checkbox', 'aria-checked': String(ok), disabled: !ok, onclick: () => { if (picked.has(t.id)) picked.delete(t.id); else picked.add(t.id); show(); } }, h('i', { class: 'box' }, icon('check', 16)), h('span', { class: 'two' }, h('b', {}, t.title || 'TikTok sound'), h('small', {}, ok ? have ? 'Already on this iPhone' : t.artist : REASON[t.state])), h('span', { class: 'length' }, clock(t.seconds)));
     return { t, b };
   });
   const targets: [string, string][] = only ? [] : [['', 'New playlist'], ...state.playlists.map(p => [p.id, p.name] as [string, string])];
+  // Everybody starts with a playlist called Gym.
+  const taken = (n: string) => state.playlists.some(p => p.name === n); let called = x.title;
+  if (x.shared && taken(called)) { if (x.shared.by) called = `${x.title} from ${x.shared.by}`; for (let i = 2, n = called; taken(called); i++) called = `${n} ${i}`; }
   const same = state.playlists.find(p => p.from?.link === x.link); let target = same?.id ?? '';
   const show = () => {
     for (const { t, b } of rows) b.setAttribute('aria-checked', String(picked.has(t.id)));
@@ -153,17 +162,20 @@ export async function importSheet(link: string, into: string, only?: Playlist) {
   all.onclick = () => { if (picked.size) picked.clear(); else for (const t of can) picked.add(t.id); show(); };
   add.onclick = async () => {
     add.disabled = true;
-    const p = only ?? (target ? state.playlist(target) : undefined) ?? await state.create(x.title), at = Date.now();
+    const p = only ?? (target ? state.playlist(target) : undefined) ?? await state.create(called), at = Date.now(), made = !only && !target;
     const seen = new Set([...(p.from?.link === x.link || !p.from ? p.from?.known ?? [] : []), ...x.tracks.map(t => t.id)]);
+    // One from a friend brings its options along, but never changes those of a playlist that is here already. Being a copy, it follows nothing.
+    if (x.shared && made) Object.assign(p, { times: x.shared.times, atDrop: x.shared.atDrop, lead: x.shared.lead, heavy: x.shared.heavy && picked.has(x.shared.heavy) ? x.shared.heavy : undefined });
     // A playlist follows the one it was made from. One made by hand that gets songs put in does not.
-    if (only || !target || p.from?.link === x.link) p.from = { link: x.link, known: [...seen] };
-    await state.add(can.filter(t => picked.has(t.id)).map((t, i) => state.sounds.get(t.id) ?? { id: t.id, link: t.link, title: t.title, artist: t.artist, seconds: t.seconds, cover: t.cover, added: at + i, state: 'waiting' as const }), p);
+    if (!x.shared && (only || !target || p.from?.link === x.link)) p.from = { link: x.link, known: [...seen] };
+    await state.add(can.filter(t => picked.has(t.id)).map((t, i) => state.sounds.get(t.id) ?? { id: t.id, link: t.link, title: t.title, artist: t.artist, seconds: t.seconds, cover: t.cover, start: t.start, end: t.end, trim: t.trim, times: t.times, added: at + i, state: 'waiting' as const }), p);
+    if (gift) fetcher.settled(gift);
     note(`took ${picked.size} of ${x.tracks.length} songs into "${p.name}"`); state.show(p.id); box.close(); fetcher.wake();
   };
-  const pick = h('select', { 'aria-label': 'Put them in', onchange: () => { target = pick.value; } }, ...targets.map(([v, n]) => h('option', { value: v }, v ? n : `New playlist “${x.title}”`))); pick.value = target;
+  const pick = h('select', { 'aria-label': 'Put them in', onchange: () => { target = pick.value; } }, ...targets.map(([v, n]) => h('option', { value: v }, v ? n : `New playlist “${called}”`))); pick.value = target;
   box.title.textContent = only ? `New in “${x.title}”` : x.title;
   box.body.classList.add('import');
-  box.body.replaceChildren(sum, ...(only ? [] : [h('label', { class: 'into' }, 'Put them in', pick)]), all, h('div', { class: 'songs' }, ...rows.map(r => r.b)), h('div', { class: 'foot' }, add, h('p', { class: 'fine' }, 'Keep Setlist open until they are here. You can play the first ones right away.')));
+  box.body.replaceChildren(...(x.shared ? [h('p', {}, `${x.shared.by ? `From ${x.shared.by}` : 'Shared with you'} on ${new Date(x.shared.at).toLocaleDateString('en-CA', { dateStyle: 'medium' })}. It becomes yours to change, and theirs stays as it is.`)] : []), sum, ...(only ? [] : [h('label', { class: 'into' }, 'Put them in', pick)]), all, h('div', { class: 'songs' }, ...rows.map(r => r.b)), h('div', { class: 'foot' }, add, h('p', { class: 'fine' }, 'Keep Setlist open until they are here. You can play the first ones right away.'), gift && h('button', { class: 'plain', onclick: () => { fetcher.settled(gift); box.close(); } }, 'No thanks')));
   show();
 }
 

@@ -11,7 +11,7 @@ const AT_ONCE = 3, AGAIN = 2;
 const busy = new Set<string>(), tries = new Map<string, number>();
 let quiet = 0, timer = 0;
 /** The app tells these in its own way. */
-export const told: { already: (s: Sound) => void; playlist: (link: string, into: string) => void; arrived: (s: Sound) => void } = { already() {}, playlist() {}, arrived() {} };
+export const told: { already: (s: Sound) => void; playlist: (link: string, into: string) => void; arrived: (s: Sound) => void; gifts: () => void } = { already() {}, playlist() {}, arrived() {}, gifts() {} };
 
 /** Codes that will not change by trying again at once. */
 const FINAL = new Set(['link', 'host', 'redirects', 'none', 'gone', 'blocked', 'preview', 'protected', 'changed', 'long', 'check']);
@@ -91,8 +91,9 @@ export async function better(s: Sound): Promise<string> {
 
 /** The id a link already tells, to find what is here without asking anybody. */
 const idIn = (link: string) => { const m = /tiktok\.com\/music\/(?:[^/?]*-)?(\d{6,25})/.exec(link); return m ? `tt:${m[1]}` : null; };
-export const isPlaylist = (link: string) => /soundcloud\.com\/[^/]+\/sets\//.test(link);
-export const linksIn = (text: string) => [...new Set((text.match(/https?:\/\/[^\s"'<>]+/gi) ?? []).filter(l => { try { return /(^|\.)(tiktok|soundcloud)\.com$/.test(new URL(l).hostname); } catch { return false; } }))];
+const isShared = (link: string) => /\/#playlist=[a-z2-9]{16}(?![a-z0-9])/.test(link);
+export const isPlaylist = (link: string) => isShared(link) || /soundcloud\.com\/[^/]+\/sets\//.test(link);
+export const linksIn = (text: string) => [...new Set((text.match(/https?:\/\/[^\s"'<>]+/gi) ?? []).filter(l => { try { return isShared(l) || /(^|\.)(tiktok|soundcloud)\.com$/.test(new URL(l).hostname); } catch { return false; } }))];
 
 export async function addLink(link: string, p: Playlist, inbox?: string) {
   const id = idIn(link), here = (id && sounds.get(id)) || [...sounds.values()].find(s => s.link === link || (inbox && s.inbox === inbox));
@@ -108,11 +109,16 @@ const gone = new Set<string>();
 /** Only once the sound is stored, or the row was deleted. */
 export function done(ids: string[]) { for (const id of ids) gone.add(id); api.clearInbox([...gone]).then(() => { for (const id of ids) gone.delete(id); }, () => {}); }
 let asking = false;
+/** Playlists the owner has sent. They wait to be looked at, as nobody wants one to open in the middle of a set. */
+export let gifts: api.Gift[] = [];
+export function settled(g: api.Gift) { gifts = gifts.filter(x => x !== g); done([g.id]); told.gifts(); }
 export async function collect(into: () => Playlist) {
   if (asking || !api.passcode() || isOffline()) return;
   asking = true;
   try {
-    for (const w of await api.inbox()) {
+    const { links, shares = [] } = await api.inbox();
+    gifts = shares.filter(g => !gone.has(g.id)); told.gifts();
+    for (const w of links) {
       if (gone.has(w.id)) continue;
       if (isPlaylist(w.link)) { done([w.id]); told.playlist(w.link, into().id); } else await addLink(w.link, into(), w.id);
     }

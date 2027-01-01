@@ -10,7 +10,7 @@ process.env.SETLIST_KEY = 'test-test-test'; process.env.SETLIST_SECRET = 'made u
 const vite = await createServer({ root, configFile: false, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
 const { memory, use } = await vite.ssrLoadModule('/server/store.ts'); use(memory());
 const { who } = await vite.ssrLoadModule('/server/people.ts');
-const api = Object.fromEntries(await Promise.all(['inbox', 'backup', 'me', 'people'].map(async n => [n, await vite.ssrLoadModule(`/api/${n}.ts`)])));
+const api = Object.fromEntries(await Promise.all(['inbox', 'backup', 'me', 'people', 'share', 'list'].map(async n => [n, await vite.ssrLoadModule(`/api/${n}.ts`)])));
 
 // --- Made-up songs: a quiet beginning, and a drum and a bass from the drop on ---
 const dir = path.join(root, '.shots', 'made'), made = new Map(); mkdirSync(dir, { recursive: true });
@@ -35,7 +35,7 @@ const songs = () => Array.from({ length: 80 + set.grown }, (_, i) => ({ id: `sc:
 const json = (status, body) => Response.json(body, { status }), wait = ms => new Promise(ok => setTimeout(ok, ms));
 async function fake(name, q, body) {
   if (name === 'control') { Object.assign(set, body); return json(200, { ...set, n: set.asked.length }); }
-  if (Object.hasOwn(api, name)) return api[name][q.method](new Request(`http://x/api/${name}`, { method: q.method, headers: q.headers, body: q.method === 'GET' ? undefined : JSON.stringify(body) }));
+  if (name === 'list' ? /#playlist=/.test(body.link) : Object.hasOwn(api, name)) return api[name][q.method](new Request(`http://x/api/${name}`, { method: q.method, headers: q.headers, body: q.method === 'GET' ? undefined : JSON.stringify(body) }));
   const w = await who(q.headers['x-key'] ?? ''); if (!w || w === 'off') return json(w ? 403 : 401, { code: w ?? 'key', error: 'No.' });
   if (name === 'list') { await wait(300); return json(200, { kind: 'playlist', title: 'Phonk', count: 80, link: 'https://soundcloud.com/made/sets/phonk', tracks: songs() }); }
   if (name === 'cover') return new Response(cover(Number(/(\d+)\.jpg/.exec(body.url)[1])), { headers: { 'Content-Type': 'image/jpeg' } });
@@ -49,13 +49,14 @@ async function fake(name, q, body) {
 }
 const extra = Object.fromEntries(JSON.parse(readFileSync(path.join(root, 'vercel.json'))).headers[0].headers.map(h => [h.key, h.value]));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-http.createServer(async (q, r) => {
+const server = http.createServer(async (q, r) => {
   const p = new URL(q.url, 'http://x').pathname, text = await new Response(q).text();
   if (set.dead && p !== '/api/control') { q.socket.destroy(); return; }
   if (p.startsWith('/api/')) { try { const a = await fake(p.slice(5), q, text ? JSON.parse(text) : undefined); r.writeHead(a.status, Object.fromEntries(a.headers)); r.end(Buffer.from(await a.arrayBuffer())); } catch (e) { console.error(e); r.writeHead(500); r.end('{}'); } return; }
   const f = path.join(root, 'dist', path.normalize(p === '/' ? '/index.html' : p));
   try { const b = readFileSync(f); r.writeHead(200, { ...extra, 'Content-Type': types[path.extname(f)] ?? 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); }
-}).listen(port, '127.0.0.1', () => console.log(`http://localhost:${port}`));
+});
 // All of them made before anybody asks, so that no check waits for ffmpeg.
 for (let i = 0; i < 10; i++) { song(NAMES[i][2], i); cover(i); }
-for (let i = 0; i < 30; i++) song(10 + i % 5, i); console.log('ready');
+for (let i = 0; i < 30; i++) song(10 + i % 5, i);
+server.listen(port, '127.0.0.1', () => { console.log(`http://localhost:${port}`); console.log('ready'); });

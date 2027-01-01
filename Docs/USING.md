@@ -6,9 +6,10 @@
 4. [Choose where a song starts](#4-choose-where-a-song-starts)
 5. [Repeat, and the heavy set](#5-repeat-and-the-heavy-set)
 6. [Playlists](#6-playlists)
-7. [Add straight from TikTok](#7-add-straight-from-tiktok-optional)
-8. [Backup, and a new iPhone](#8-backup-and-a-new-iphone)
-9. [When something does not work](#9-when-something-does-not-work)
+7. [Share a playlist](#7-share-a-playlist)
+8. [Add straight from TikTok](#8-add-straight-from-tiktok-optional)
+9. [Backup, and a new iPhone](#9-backup-and-a-new-iphone)
+10. [When something does not work](#10-when-something-does-not-work)
 
 ## 1. Put it on your iPhone
 
@@ -100,7 +101,23 @@ Setlist finds the drop by itself and can be wrong. Set those songs by hand: a st
 - **•••**, then **Remove from …**, takes it out. You have a few seconds to tap **Undo**. Swipe the popup away if it is in your way.
 - For a playlist from SoundCloud, **•••** next to its name, then **Look for new songs**, adds what is new and removes nothing.
 
-## 7. Add straight from TikTok (optional)
+## 7. Share a playlist
+
+<img src="pictures/share.webp" width="230" align="right" alt="Sharing a playlist with a friend">
+
+Tap **•••** next to the name of the playlist, then **Share playlist**.
+- **Make a link**, then **Send the link**. It works for 30 days, for anybody with a passcode of the same Setlist.
+- If you run Setlist, your friends are listed there too. Tap a name, and the playlist shows up in their app.
+
+**When you get one**
+- Sent to you: it is at the top of your list. Tap it, untick what you do not want, and add the rest. **No thanks** takes it away.
+- As a link: copy it, or the whole message, and tap **Paste link** in Setlist. Tapping the link itself opens Safari, as iOS does not open Home Screen apps from links.
+
+It is a copy, with the names, starts and repeats that were chosen. What either of you changes later stays on your own phone. Your phone fetches the sounds itself, so one that has been removed since cannot be had.
+
+<br clear="both">
+
+## 8. Add straight from TikTok (optional)
 
 With a Shortcut, Setlist appears in the share sheet of TikTok and SoundCloud, so you need not copy links. You make it once.
 
@@ -116,14 +133,14 @@ In Setlist, open Settings (the two sliders at the top right), then **Add from th
 
 Now, in TikTok: **Share**, **More**, **Setlist**. It says "Added", and the sound comes in the next time you open Setlist. The first time, iOS asks whether the shortcut may connect: allow it.
 
-## 8. Backup, and a new iPhone
+## 9. Backup, and a new iPhone
 
-Setlist backs up your list: names, links, playlists and starts, but never the audio. To stop this, go to Settings, **Privacy and about**, and turn off **Back up my list online**. That also deletes what is online.
+Setlist backs up your list: names, links, playlists and starts, but never the audio. To stop this, go to Settings, **Privacy and about**, and turn off **Back up my list online**. That also deletes what is online, with the playlists you shared.
 
 - **New iPhone, or iOS has cleared the app:** install Setlist as in step 1, with the same passcode. It offers your list and fetches the sounds again.
 - **By hand:** Settings, **Get everything back**.
 
-## 9. When something does not work
+## 10. When something does not work
 
 | You see | What to do |
 |---|---|
@@ -133,6 +150,7 @@ Setlist backs up your list: names, links, playlists and starts, but never the au
 | **This month's allowance is used up** | The free server has a monthly limit. What is waiting comes in by itself later, and what you have still plays. |
 | **Adding has been turned off** | Ask the person who invited you. What you have still plays. |
 | **That is not a passcode** | Copy it again from your invite. The whole message may be pasted. |
+| **That playlist is no longer shared** | Its 30 days are over, or it was taken back. Ask for a new link. |
 | **Your sounds are missing** | Check that you opened Setlist from the Home Screen and not in Safari. Otherwise: Settings, **Get everything back**. |
 | **There is a new version** | Tap **Update**. It is only offered while nothing plays. |
 

@@ -30,6 +30,18 @@ export interface Playlist {
   from?: { link: string; known: string[] };
 }
 
+/** What another phone needs of a playlist. Not which one is shuffled, where it came from, or the audio. */
+export const handOn = (p: Playlist, list: Sound[]) => ({
+  name: p.name, times: p.times, atDrop: p.atDrop, lead: p.lead, heavy: p.heavy,
+  sounds: list.filter(s => s.state !== 'failed' && !s.id.startsWith('new:')).map(s => ({
+    id: s.id, link: s.link, title: s.suggested || s.title, artist: s.artist, seconds: s.seconds, start: s.start, end: s.end, trim: s.trim, times: s.times,
+    // A cover of TikTok is an address that ends after a while. One of SoundCloud stays.
+    cover: s.id.startsWith('sc:') ? s.cover : undefined,
+  })),
+});
+/** As in `server/share.ts`. */
+export const DAYS_SHARED = 30;
+
 export const SHORT = 90;
 /** A drop needs what leads up to it. */
 export const LEAD = 3;

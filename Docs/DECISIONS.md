@@ -38,5 +38,15 @@ Small things decided while building, and why. "The plan" is the description it w
 - A list is backed up at most once in 10 minutes, and what is left at the next opening.
 - The owner can technically read a friend's backup, and "Privacy and about" says so.
 
+## Sharing playlists
+- **A copy, not a playlist that two people edit.** It is a file of names, links and starts as they were, so nothing has to be kept in step, and nobody's playlist changes at the gym. Each phone fetches the audio itself, on the allowance of its own passcode.
+- The id is behind the `#`, like the passcode of an invite, and opening it needs a passcode as well. It ends after 30 days, and its file is deleted with the next share after that.
+- **Only the owner can send straight to a friend.** Friends do not know of each other, and a list of names to choose from would tell them. They send a link instead.
+- What the owner sent waits as a line above the list and opens nothing by itself, as Setlist may be opened in the middle of a set. It is in the inbox of the friend, but apart from the links (`shares`), as apps before 1.2 would take it for a broken one.
+- The server writes TikTok links anew from the id, and lets through only what a playlist has. A link that was copied in TikTok tells who copied it.
+- An unchanged playlist keeps its link, so sending it to five friends is one file. A new share is two writes, one more for each friend it is sent to.
+- "Make a link" and "Send the link" are two taps, as iOS opens its share sheet only right after one.
+- What was shared goes when its sender is removed, or turns off the online backup.
+
 ## Checking
 - `npm test` uses recorded answers. `tools/check.sh` runs the app in WebKit against a server with made-up sounds, with no internet. `tools/live.mjs` asks the real ones: a few links, once.

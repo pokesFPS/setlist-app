@@ -23,6 +23,7 @@ There is no public site to sign up for. Each copy belongs to one person, who inv
 - Stores the sounds on the phone, so the gym's reception does not matter.
 - Starts a song where you want it: at a moment you choose, or a few seconds before the drop.
 - Plays each sound once, twice, three times, or until you skip.
+- Shares a playlist with a friend, with the starts and repeats you chose.
 - Has one large button for the song of your heavy set.
 
 ## What it does not do

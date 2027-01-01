@@ -1,4 +1,4 @@
-import type { Playlist, Sound } from './data';
+import type { Playlist, Sound, handOn } from './data';
 
 let key = localStorage.getItem('key') ?? '';
 export const passcode = () => key;
@@ -31,8 +31,10 @@ async function call(path: string, method: string, body?: unknown, o: { signal?: 
 }
 
 export interface About { id: string; link: string; title: string; artist: string; seconds: number; suggested?: string; cover?: string; from: 'sound' | 'video' | 'hls' | 'progressive'; size: number; levelled: boolean; ms: number; where: string; steps: string[] }
-export interface Listed { id: string; link: string; title: string; artist: string; seconds: number; cover?: string; state: 'ok' | 'protected' | 'preview' | 'blocked' }
-export interface Listing { kind: 'track' | 'playlist'; title: string; count: number; link: string; tracks: Listed[] }
+export interface Listed { id: string; link: string; title: string; artist: string; seconds: number; cover?: string; state: 'ok' | 'protected' | 'preview' | 'blocked'; /** From a friend. */ start?: number; end?: number; trim?: boolean; times?: Sound['times'] }
+export interface Listing { kind: 'track' | 'playlist'; title: string; count: number; link: string; tracks: Listed[]; shared?: { by: string; at: number } & Pick<Playlist, 'times' | 'atDrop' | 'lead' | 'heavy'> }
+/** A playlist that the owner sent, until it is taken or declined. */
+export interface Gift { id: string; share: string; name: string; count: number }
 export interface Backup { install: string; at: number; data: { sounds: Partial<Sound>[]; playlists: Playlist[] } }
 
 export async function sound(link: string, progress: (part: number) => void): Promise<{ about: About; data: ArrayBuffer; type: string }> {
@@ -62,7 +64,9 @@ export const friends = async () => await (await call('people', 'GET')).json() as
 export const invite = async (name: string) => (await (await call('people', 'POST', { name })).json() as { person: Friend }).person;
 export const alter = async (id: string, to: { name?: string; off?: boolean }) => (await (await call('people', 'PATCH', { id, ...to })).json() as { person: Friend }).person;
 export const removeFriend = async (id: string) => { await call('people', 'DELETE', { id }); };
-export const inbox = async () => (await (await call('inbox', 'GET')).json() as { links: { id: string; link: string }[] }).links;
+export const inbox = async () => await (await call('inbox', 'GET')).json() as { links: { id: string; link: string }[]; shares?: Gift[] };
+/** Gives back the id of the link. With `to`, it is also put into the inbox of that friend. */
+export const share = async (playlist: ReturnType<typeof handOn>, to?: string) => (await (await call('share', 'POST', { playlist, to })).json() as { id: string }).id;
 export const clearInbox = async (ids: string[]) => { await call('inbox', 'DELETE', { ids }); };
 export const backup = async () => (await (await call('backup', 'GET')).json() as { backup: Backup | null }).backup;
 export const eraseOnline = async () => { await call('backup', 'DELETE'); };
